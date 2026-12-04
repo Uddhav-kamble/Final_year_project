@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cue</title>
+  <meta name="description" content="Ask questions across your videos, recordings and documents. Answers link to the exact minute or page.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <aside class="library" id="library" aria-label="Library">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6.5" class="brand-dot"/></svg>
+      <span>Cue</span>
+    </div>
+
+    <button class="btn btn-add" id="addBtn" type="button">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Add source
+    </button>
+
+    <input class="lib-search" id="search" type="search" placeholder="Filter library" aria-label="Filter library">
+
+    <div class="lib-head">
+      <span>Library</span>
+      <span id="libCount"></span>
+    </div>
+    <ul class="source-list" id="sourceList"></ul>
+    <p class="lib-empty" id="libEmpty">Nothing here yet. Add a recording, a video link or a document.</p>
+
+    <div class="lib-head" id="chatHead" hidden>
+      <span>Chats</span>
+      <span id="chatCount"></span>
+    </div>
+    <ul class="chat-list" id="chatList" aria-label="Saved chats" hidden></ul>
+
+    <div class="lib-foot" id="healthNote" hidden></div>
+  </aside>
+
+  <main class="chat" aria-label="Conversation">
+    <header class="chat-head">
+      <button class="icon-btn mobile-only" id="menuBtn" type="button" aria-label="Open library">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="scope" id="scope"></div>
+      <button class="btn btn-quiet" id="newChatBtn" type="button">New chat</button>
+    </header>
+
+    <section class="thread" id="thread" aria-live="polite"></section>
+
+    <form class="composer" id="composer">
+      <textarea id="question" rows="1" placeholder="Ask about your sources" aria-label="Your question" maxlength="4000"></textarea>
+      <button class="btn btn-primary" id="sendBtn" type="submit">Ask</button>
+    </form>
+  </main>
+
+  <aside class="viewer" id="viewer" aria-label="Source" hidden>
+    <header class="viewer-head">
+      <div class="viewer-title">
+        <h2 id="viewerTitle"></h2>
+        <p class="viewer-meta" id="viewerMeta"></p>
+      </div>
+      <button class="icon-btn" id="closeViewer" type="button" aria-label="Close source">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="viewer-actions" id="viewerActions"></div>
+    <div class="player" id="player"></div>
+    <div class="evidence" id="evidence"></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabNotes" aria-selected="true" aria-controls="panelNotes">Notes</button>
+      <button role="tab" id="tabText" aria-selected="false" aria-controls="panelText">Transcript</button>
+    </div>
+    <div class="panel" id="panelNotes" role="tabpanel" aria-labelledby="tabNotes"></div>
+    <div class="panel" id="panelText" role="tabpanel" aria-labelledby="tabText" hidden></div>
+  </aside>
+
+  <div class="scrim" id="scrim" hidden></div>
+</div>
+
+<dialog class="add-dialog" id="addDialog" aria-labelledby="addTitle">
+  <form id="addForm" method="dialog">
+    <h2 id="addTitle">Add a source</h2>
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" id="modeFile" aria-selected="true">Upload files</button>
+      <button type="button" role="tab" id="modeLink" aria-selected="false">Paste a video link</button>
+    </div>
+
+    <label class="drop" id="drop">
+      <input type="file" id="fileInput" multiple
+             accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.pdf,.docx,.txt,.md,.csv">
+      <strong>Drop files here or choose from your computer</strong>
+      <span>Video, audio, PDF, Word, text or Markdown. Up to <b id="maxMb">500</b> MB each.</span>
+      <span class="drop-files" id="dropFiles"></span>
+    </label>
+
+    <div class="link-field" id="linkField" hidden>
+      <label for="urlInput">Video link</label>
+      <input type="url" id="urlInput" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+      <p class="hint">YouTube, Vimeo, Loom and most public video sites. Captions are used when available.</p>
+    </div>
+
+    <div class="lang-field">
+      <label for="langSelect">Spoken language</label>
+      <select id="langSelect">
+        <option value="">Detect automatically</option>
+        <option value="en">English</option>
+        <option value="hi">Hindi</option>
+        <option value="es">Spanish</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="pt">Portuguese</option>
+        <option value="it">Italian</option>
+        <option value="nl">Dutch</option>
+        <option value="ar">Arabic</option>
+        <option value="ru">Russian</option>
+        <option value="zh">Chinese</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+      </select>
+    </div>
+
+    <p class="form-error" id="addError" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-quiet" value="cancel" type="submit" formnovalidate>Cancel</button>
+      <button class="btn btn-primary" id="addSubmit" type="button">Add to library</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="drag-veil" id="dragVeil" hidden><p>Drop to add to your library</p></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/static/vendor/marked.min.js"></script>
+<script src="/static/vendor/purify.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
